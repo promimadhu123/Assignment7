@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS - Ticket System</title>
+    <style>
+        /* --- Global Styles --- */
+        :root {
+          --color-primary: #5c67f2;
+          --color-success: #4ade80;
+          --color-resolved: #4ade80;
+          --color-in-progress-bg: #a78bfa;
+          --color-open: #4ade80;
+          --color-high-prio: #ef4444;
+          --color-medium-prio: #f59e0b;
+          --color-low-prio: #3b82f6;
+          --color-text: #333;
+          --color-light-gray: #f4f4f4;
+          --color-border: #ddd;
+          --color-dark-gray: #666;
+        }
+
+        body {
+          font-family: Arial, sans-serif;
+          margin: 0;
+          background-color: var(--color-light-gray);
+          color: var(--color-text);
+        }
+
+        .App {
+          min-height: 100vh;
+          display: flex;
+          flex-direction: column;
+        }
+
+        h1, h2, h3 {
+            margin: 0;
+        }
+
+        .btn {
+          padding: 8px 15px;
+          border: none;
+          border-radius: 5px;
+          cursor: pointer;
+          font-weight: bold;
+          transition: background-color 0.2s;
+        }
+
+        /* --- Navbar --- */
+        .navbar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 15px 30px;
+          background-color: white;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .navbar-logo {
+          font-size: 1.5em;
+          font-weight: 700;
+          color: var(--color-primary);
+        }
+
+        .navbar-menu a {
+          text-decoration: none;
+          color: var(--color-text);
+          margin-left: 20px;
+          font-size: 0.9em;
+        }
+
+        .btn-new-ticket {
+          background-color: var(--color-primary);
+          color: white;
+          margin-left: 20px;
+        }
+        
+        .btn-new-ticket:hover {
+            background-color: #4a54e2; /* Slightly darker primary */
+        }
+
+
+        /* --- Banner --- */
+        .banner-container {
+          display: flex;
+          justify-content: center;
+          gap: 20px;
+          padding: 30px;
+        }
+
+        .banner-card {
+          width: 45%; 
+          padding: 30px;
+          border-radius: 10px;
+          color: white;
+          text-align: center;
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+          position: relative; /* For the waves */
+          overflow: hidden; /* Hide overflowing waves */
+        }
+        
+        /* Wave patterns for banner cards */
+        .banner-card::before, .banner-card::after {
+            content: '';
+            position: absolute;
+            bottom: -50%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-repeat: no-repeat;
+            background-size: 100% 100%;
+            opacity: 0.1; /* Adjust opacity as needed */
+            transform-origin: bottom center;
+        }
+
+        .banner-card::before {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%23ffffff' fill-opacity='1' d='M0,192L48,170.7C96,149,192,107,288,101.3C384,96,480,128,576,160C672,192,768,224,864,213.3C960,203,1056,149,1152,144C1248,139,1344,181,1392,202.7L1440,224L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z'%3E%3C/path%3E%3C/svg%3E");
+            bottom: -60%;
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .banner-card::after {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%23ffffff' fill-opacity='1' d='M0,224L48,213.3C96,203,192,181,288,170.7C384,160,480,160,576,176C672,192,768,224,864,229.3C960,235,1056,213,1152,197.3C1248,181,1344,171,1392,165.3L1440,160L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z'%3E%3C/path%3E%3C/svg%3E");
+            bottom: -70%;
+            transform: scale(1.2) rotate(-5deg);
+        }
+
+        .banner-card h2 {
+          font-size: 1.5em;
+          margin-bottom: 10px;
+          position: relative;
+          z-index: 1;
+        }
+        .banner-card h1 {
+          font-size: 3em;
+          position: relative;
+          z-index: 1;
+        }
+
+        .in-progress {
+          /* Purple gradient */
+          background: linear-gradient(135deg, #a78bfa, #8b5cf6); 
+        }
+
+        .resolved {
+          /* Green gradient */
+          background: linear-gradient(135deg, #4ade80, #10b981);
+        }
+
+        /* --- Main Content --- */
+        .main-content-wrapper {
+          display: grid;
+          grid-template-columns: 3fr 1fr; 
+          gap: 30px;
+          padding: 30px;
+          flex-grow: 1;
+        }
+
+        .customer-tickets-section h2 {
+            margin-bottom: 20px;
+        }
+
+        .tickets-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr; 
+          gap: 20px;
+        }
+
+        /* --- Ticket Card --- */
+        .ticket-card {
+          background-color: white;
+          padding: 20px;
+          border-radius: 8px;
+          border: 1px solid var(--color-border);
+          cursor: pointer;
+          transition: box-shadow 0.2s;
+        }
+
+        .ticket-card:hover {
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+          display: flex;
+          justify-content: flex-end;
+          margin-bottom: 10px;
+        }
+
+        .status-badge {
+          padding: 4px 10px;
+          border-radius: 5px;
+          font-size: 0.8em;
+          font-weight: bold;
+          color: white;
+        }
+
+        .status-open { background-color: var(--color-open); }
+        .status-in-progress { background-color: var(--color-in-progress-bg); }
+        .status-resolved { background-color: var(--color-resolved); }
+
+        .card-title {
+          font-size: 1.1em;
+          font-weight: 600;
+          margin-bottom: 5px;
+        }
+
+        .card-description {
+          font-size: 0.9em;
+          color: var(--color-dark-gray);
+          margin-bottom: 15px;
+          line-height: 1.4;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          display: -webkit-box;
+          -webkit-line-clamp: 2; /* Limit to 2 lines */
+          -webkit-box-orient: vertical;
+        }
+
+        .card-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding-top: 10px;
+          border-top: 1px solid #eee;
+        }
+
+        .ticket-meta span, .ticket-customer span {
+          display: block;
+          font-size: 0.8em;
+        }
+
+        .ticket-id {
+          font-weight: 600;
+          color: var(--color-dark-gray);
+        }
+
+        .ticket-priority {
+          padding: 2px 5px;
+          border-radius: 3px;
+          font-size: 0.7em;
+          font-weight: bold;
+          margin-top: 5px;
+          display: inline-block;
+        }
+
+        .priority-high { color: var(--color-high-prio); border: 1px solid var(--color-high-prio); }
+        .priority-medium { color: var(--color-medium-prio); border: 1px solid var(--color-medium-prio); }
+        .priority-low { color: var(--color-low-prio); border: 1px solid var(--color-low-prio); }
+
+
+        /* --- Task Status Section --- */
+        .task-status-section {
+          background-color: white;
+          padding: 20px;
+          border-radius: 8px;
+          border: 1px solid var(--color-border);
+          height: fit-content;
+        }
+
+        .task-status-section h2 {
+          font-size: 1.2em;
+          margin-bottom: 15px;
+        }
+
+        .task-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-item:last-of-type { /* Target the last actual task item, not the resolved list */
+            border-bottom: none;
+        }
+
+        .task-title {
+            font-size: 0.9em;
+            font-weight: 500;
+            margin-bottom: 0; /* Adjust margin for flex alignment */
+            flex-grow: 1;
+        }
+
+        .btn-complete {
+            background-color: var(--color-success);
+            color: white;
+            padding: 5px 10px;
+            font-size: 0.8em;
+            flex-shrink: 0; /* Prevent button from shrinking */
+        }
+
+        .btn-complete:hover {
+            background-color: #38a169;
+        }
+
+        .resolved-tasks-list {
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        .resolved-tasks-list p {
+            font-size: 0.9em;
+            color: var(--color-dark-gray);
+            margin-bottom: 5px;
+        }
+        
+        .resolved-tasks-list .task-item {
+            border-bottom: none; /* No border for resolved items within this list */
+        }
+        .resolved-tasks-list .task-item .task-title {
+            text-decoration: line-through;
+            color: var(--color-dark-gray);
+        }
+        .resolved-tasks-list .task-item .btn-complete {
+            display: none; /* Hide complete button for resolved tasks */
+        }
+
+
+        /* --- Footer --- */
+        .footer-container {
+          background-color: #222;
+          color: #ccc;
+          padding: 40px 30px 10px;
+          font-size: 0.9em;
+          margin-top: 30px;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-around;
+            padding-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .footer-col {
+            width: 20%;
+            min-width: 150px;
+            margin-bottom: 20px;
+            padding-right: 15px; /* Add some spacing between columns */
+        }
+
+        .footer-col h3 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .footer-col p, .footer-col a {
+            color: #ccc;
+            text-decoration: none;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .footer-col a:hover {
+            color: var(--color-primary);
+        }
+
+        .social-links a {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .social-links a:hover {
+             text-decoration: underline; /* Add underline for hover effect */
+        }
+
+        .footer-copyright {
+          text-align: center;
+          padding: 10px 0;
+          border-top: 1px solid #444;
+          margin-top: 20px;
+        }
+
+        /* --- Responsiveness (Mobile) --- */
+        @media (max-width: 900px) {
+          .navbar-menu a {
+            display: none; 
+          }
+          .navbar-menu .btn-new-ticket {
+              margin-left: 0; /* Adjust button margin for smaller screens */
+          }
+
+          .banner-container {
+            flex-direction: column;
+            padding: 20px;
+          }
+
+          .banner-card {
+            width: 100%;
+          }
+
+          .main-content-wrapper {
+            grid-template-columns: 1fr; 
+            padding: 20px;
+          }
+
+          .tickets-grid {
+            grid-template-columns: 1fr; 
+          }
+          
+          .task-status-section {
+            order: -1; 
+            margin-bottom: 20px;
+          }
+
+          .footer-content {
+              justify-content: flex-start;
+              gap: 30px;
+          }
+           .footer-col {
+            width: 45%; /* Adjust width for 2 columns on smaller screens */
+        }
+        }
+    </style>
+    </head>
+<body>
+    <div id="root">
+        <nav class="navbar">
+            <div class="navbar-logo">CS — Ticket System</div>
+            <div class="navbar-menu">
+                <a href="#home">Home</a>
+                <a href="#faq">FAQ</a>
+                <a href="#changelog">Changelog</a>
+                <a href="#blog">Blog</a>
+                <a href="#download">Download</a>
+                <a href="#contact">Contact</a>
+                <button class="btn btn-new-ticket">New Ticket</button>
+            </div>
+        </nav>
+
+        <div class="banner-container">
+            <div class="banner-card in-progress">
+                <h2>In-Progress</h2>
+                <h1>3</h1> 
+            </div>
+            <div class="banner-card resolved">
+                <h2>Resolved</h2>
+                <h1>0</h1> 
+            </div>
+        </div>
+        
+        <div class="main-content-wrapper">
+            
+            <div class="customer-tickets-section">
+                <h2>Customer Tickets</h2>
+                <div class="tickets-grid">
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-open">Open</span>
+                        </div>
+                        <h3 class="card-title">Login Issues - Can't Access Account</h3>
+                        <p class="card-description">Customer is unable to log in to their account. They've tried resetting their password multiple times but still can't access it.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#001</span>
+                                <span class="ticket-priority priority-high">HIGH PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>John Smith</span>
+                                <span>1/15/2024</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-open">Open</span>
+                        </div>
+                        <h3 class="card-title">Payment Failed - Card Declined</h3>
+                        <p class="card-description">Customer attempted to pay using VISA ending 1234 but the payment keeps failing despite sufficient balance.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#002</span>
+                                <span class="ticket-priority priority-high">HIGH PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>Sarah Johnson</span>
+                                <span>1/16/2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-in-progress">In-Progress</span>
+                        </div>
+                        <h3 class="card-title">Unable to Download Invoice</h3>
+                        <p class="card-description">Customer can't download their January invoice from the billing section. The download button is unresponsive.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#003</span>
+                                <span class="ticket-priority priority-medium">MEDIUM PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>Michael Brown</span>
+                                <span>1/17/2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-open">Open</span>
+                        </div>
+                        <h3 class="card-title">Incorrect Billing Address</h3>
+                        <p class="card-description">Customer's billing address shows a different city. They updated it but it still displays the old one on their profile.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#004</span>
+                                <span class="ticket-priority priority-low">LOW PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>Emily Davis</span>
+                                <span>1/18/2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-open">Open</span>
+                        </div>
+                        <h3 class="card-title">App Crash on Launch</h3>
+                        <p class="card-description">Customer reports that the mobile app crashes immediately upon opening on Android 13. Reinstallation didn't help.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#005</span>
+                                <span class="ticket-priority priority-high">HIGH PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>David Wilson</span>
+                                <span>1/19/2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-in-progress">In-Progress</span>
+                        </div>
+                        <h3 class="card-title">Refund Not Processed</h3>
+                        <p class="card-description">Customer was approved for a refund two weeks ago but has not received the amount yet. Transaction ID #REF678.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#006</span>
+                                <span class="ticket-priority priority-medium">MEDIUM PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>Sophia Taylor</span>
+                                <span>1/20/2024</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-open">Open</span>
+                        </div>
+                        <h3 class="card-title">Two-Factor Authentication Issue</h3>
+                        <p class="card-description">Customer is not receiving 2FA codes on their registered phone number. Tried both SMS and authenticator app.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#007</span>
+                                <span class="ticket-priority priority-high">HIGH PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>James Anderson</span>
+                                <span>1/21/2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                     <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-open">Open</span>
+                        </div>
+                        <h3 class="card-title">Unable to Update Profile Picture</h3>
+                        <p class="card-description">Customer tries to upload a new profile picture but gets 'Upload Failed' error. File size is within limits.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#008</span>
+                                <span class="ticket-priority priority-low">LOW PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>Olivia Martinez</span>
+                                <span>1/23/2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-in-progress">In-Progress</span>
+                        </div>
+                        <h3 class="card-title">Subscription Auto-Renewal</h3>
+                        <p class="card-description">Customer wants to disable auto-renewal for their subscription that is set to renew next month. Needs immediate attention.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#009</span>
+                                <span class="ticket-priority priority-medium">MEDIUM PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>Liam Thomas</span>
+                                <span>1/27/2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ticket-card">
+                        <div class="card-header">
+                            <span class="status-badge status-open">Open</span>
+                        </div>
+                        <h3 class="card-title">Missing Order Confirmation Email</h3>
+                        <p class="card-description">Customer placed an order but didn't receive a confirmation email, needs to ensure shipment success of order #XYZ123.</p>
+                        <div class="card-footer">
+                            <div class="ticket-meta">
+                                <span class="ticket-id">#010</span>
+                                <span class="ticket-priority priority-medium">MEDIUM PRIORITY</span>
+                            </div>
+                            <div class="ticket-customer">
+                                <span>Isabella Garcia</span>
+                                <span>1/24/2024</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+
+            <div class="task-status-section">
+                <h2>Task Status</h2>
+                <div class="task-item">
+                    <p class="task-title">Payment Failed - Card Declined</p>
+                    <button class="btn btn-complete">Complete</button>
+                </div>
+                <div class="task-item">
+                    <p class="task-title">Incorrect Billing Address</p>
+                    <button class="btn btn-complete">Complete</button>
+                </div>
+                <div class="task-item">
+                    <p class="task-title">Subscription Auto-Renewal</p>
+                    <button class="btn btn-complete">Complete</button>
+                </div>
+                
+                <h2>Resolved Task</h2>
+                <div class="resolved-tasks-list">
+                    <div class="task-item">
+                        <p class="task-title" style="text-decoration: line-through;">Payment Failed - Card Declined</p>
+                        </div>
+                    <div class="task-item">
+                        <p class="task-title" style="text-decoration: line-through;">Unable to Download Invoice</p>
+                        </div>
+                     </div>
+            </div>
+        </div>
+
+        <footer class="footer-container">
+            <div class="footer-content">
+                <div class="footer-col" style="min-width: 250px;">
+                    <h3 style="color: var(--color-primary)">CS — Ticket System</h3>
+                    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                </div>
+                <div class="footer-col">
+                    <h3>Company</h3>
+                    <a href="#about">About Us</a>
+                    <a href="#mission">Our Mission</a>
+                    <a href="#contact">Contact Sales</a>
+                </div>
+                <div class="footer-col">
+                    <h3>Services</h3>
+                    <a href="#products">Products & Services</a>
+                    <a href="#stories">Customer Stories</a>
+                    <a href="#download">Download Apps</a>
+                </div>
+                <div class="footer-col">
+                    <h3>Information</h3>
+                    <a href="#privacy">Privacy Policy</a>
+                    <a href="#terms">Terms & Conditions</a>
+                    <a href="#join">Join Us</a>
+                </div>
+                <div class="footer-col social-links">
+                    <h3>Social Links</h3>
+                    <a href="#twitter">@CS — Ticket System</a>
+                    <a href="#facebook">@CS — Ticket System</a>
+                    <a href="#instagram">@CS — Ticket System</a>
+                    <a href="#support">support@cs.com</a>
+                </div>
+            </div>
+            <div class="footer-copyright">
+                © 2025 CS — Ticket System. All rights reserved.
+            </div>
+        </footer>
+
+        <div id="toast-container" class="Toastify"></div>
+        
+    </div>
+
+    </body>
+</html>
